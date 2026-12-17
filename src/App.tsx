@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase.ts';
 import { DEFAULT_PLANS, OWNER_EMAIL } from './constants/plans.ts';
 import {
@@ -32,6 +32,21 @@ import type {
   UserProfile,
   WorkspaceRecord,
 } from './types.ts';
+
+// Inside the Capacitor Android WebView (the APK), Google blocks OAuth popups
+// (accounts.google.com refuses embedded WebView popups), so use the redirect
+// flow there. On the deployed web app, keep the nicer popup flow.
+const isNativeWebView = () =>
+  typeof window !== 'undefined' &&
+  Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+
+async function googleSignIn(): Promise<void> {
+  if (isNativeWebView()) {
+    await signInWithRedirect(auth, googleProvider);
+  } else {
+    await signInWithPopup(auth, googleProvider);
+  }
+}
 
 function AppContent() {
   const [authReady, setAuthReady] = useState(false);
@@ -114,6 +129,9 @@ function AppContent() {
   }, [refreshPlans, refreshBillingSettings]);
 
   useEffect(() => {
+    // Resolve a pending redirect sign-in (Capacitor APK flow) if present.
+    // onAuthStateChanged below then fires with the signed-in user.
+    getRedirectResult(auth).catch(() => undefined);
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
@@ -195,7 +213,7 @@ function AppContent() {
     setAuthError('');
     setAuthLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await googleSignIn();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Sign-in was canceled or blocked.');
     } finally {
@@ -245,7 +263,7 @@ function AppContent() {
     setAuthError('');
     setAuthLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await googleSignIn();
       setActiveSection('workbench');
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Sign-in was canceled or blocked.');
