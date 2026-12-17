@@ -1,0 +1,6 @@
+{
+  "name": "Redeemed Warrior AI Private Investigator",
+  "description": "Authorized public-source AI investigation platform with tiered memberships, PayPal billing, Gemini Deep Research, and an executive owner console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

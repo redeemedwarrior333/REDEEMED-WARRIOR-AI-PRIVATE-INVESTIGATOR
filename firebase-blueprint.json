@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "Plan": {
+      "title": "Membership Plan",
+      "description": "Subscription tier definition with pricing, limits, and feature gates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subtitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "monthlyPriceCents": { "type": "number" },
+        "annualPriceCents": { "type": "number" },
+        "monthlyCredits": { "type": "number" },
+        "monthlyReports": { "type": "number" },
+        "maxWorkspaces": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "features": { "type": "array" },
+        "limitsNotice": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "subtitle", "monthlyPriceCents", "annualPriceCents", "monthlyCredits", "monthlyReports", "maxWorkspaces", "sortOrder", "isActive", "features", "limitsNotice", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted administrator grant document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated investigator profile, role assignment, and subscription state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin", "analyst", "member"] },
+        "customRoleTitle": { "type": "string", "maxLength": 80 },
+        "tierId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "billingCycle": { "type": "string", "enum": ["monthly", "annual"] },
+        "subscriptionStatus": { "type": "string", "enum": ["active", "canceled_at_period_end", "expired", "past_due"] },
+        "paymentProvider": { "type": "string", "enum": ["none", "paypal", "complimentary", "owner_free"] },
+        "autoRenew": { "type": "boolean" },
+        "currentPeriodStart": { "type": "string", "maxLength": 40 },
+        "currentPeriodEnd": { "type": "string", "maxLength": 40 },
+        "creditsAllowance": { "type": "number" },
+        "creditsUsed": { "type": "number" },
+        "reportsLimit": { "type": "number" },
+        "reportsUsed": { "type": "number" },
+        "complimentary": { "type": "boolean" },
+        "lastInvoiceId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "customRoleTitle", "tierId", "billingCycle", "subscriptionStatus", "paymentProvider", "autoRenew", "currentPeriodStart", "currentPeriodEnd", "creditsAllowance", "creditsUsed", "reportsLimit", "reportsUsed", "complimentary", "createdAt", "updatedAt"]
+    },
+    "PromoCode": {
+      "title": "Promotional Code",
+      "description": "Discount code created by owner or admin for subscription checkouts.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "discountPercent": { "type": "number" },
+        "description": { "type": "string", "maxLength": 160 },
+        "maxRedemptions": { "type": "number" },
+        "redemptionCount": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "expiresAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "discountPercent", "description", "maxRedemptions", "redemptionCount", "isActive", "expiresAt", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Billing Invoice",
+      "description": "Immutable financial transaction record and downloadable receipt metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "planId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "planName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "billingCycle": { "type": "string", "enum": ["monthly", "annual"] },
+        "provider": { "type": "string", "enum": ["paypal", "complimentary", "owner_free"] },
+        "providerTransactionId": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "amountCents": { "type": "number" },
+        "discountCents": { "type": "number" },
+        "promoCode": { "type": "string", "maxLength": 32 },
+        "currency": { "type": "string", "enum": ["USD"] },
+        "status": { "type": "string", "enum": ["paid", "pending", "failed", "refunded"] },
+        "receiptNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "refundReason": { "type": "string", "maxLength": 240 },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userEmail", "planId", "planName", "billingCycle", "provider", "providerTransactionId", "amountCents", "discountCents", "promoCode", "currency", "status", "receiptNumber", "refundReason", "issuedAt"]
+    },
+    "Notification": {
+      "title": "User Notification",
+      "description": "Billing, renewal, expiration, and role notifications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "title", "message", "read", "createdAt"]
+    },
+    "Workspace": {
+      "title": "Investigation Workspace",
+      "description": "Case workspace organizing subjects, timelines, and research notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subjectAlias": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["identity", "catfish", "background", "relationship", "court"] },
+        "status": { "type": "string", "enum": ["active", "archived", "closed"] },
+        "notes": { "type": "string", "maxLength": 5000 },
+        "timelineEvents": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subjectName", "subjectAlias", "category", "status", "notes", "timelineEvents", "createdAt", "updatedAt"]
+    },
+    "Investigation": {
+      "title": "Investigation Run",
+      "description": "Individual AI or Deep Research query bound to an investigation workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "module": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "query": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "mode": { "type": "string", "enum": ["assistant", "deep_research"] },
+        "interactionId": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["running", "completed", "failed"] },
+        "findingsMarkdown": { "type": "string", "maxLength": 60000 },
+        "citations": { "type": "array" },
+        "stepsLog": { "type": "array" },
+        "creditsCharged": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workspaceId", "module", "query", "mode", "interactionId", "status", "findingsMarkdown", "citations", "stepsLog", "creditsCharged", "createdAt", "updatedAt"]
+    },
+    "BillingSettings": {
+      "title": "Billing Settings",
+      "description": "Owner-configured PayPal payment links and verification settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["billing"] },
+        "paypalMeUrl": { "type": "string", "maxLength": 500 },
+        "planPaymentLinks": { "type": "object" },
+        "paypalMode": { "type": "string", "enum": ["paypal_me", "sandbox"] },
+        "paypalMeApprovalMode": { "type": "string", "enum": ["manual_verify", "instant_provisional"] },
+        "paymentInstructions": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "paypalMeUrl", "paypalMode", "paypalMeApprovalMode", "paymentInstructions", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/Plan" },
+      "description": "Membership tiers and pricing matrix managed by Owner/Admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator grant records."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account, role, and active subscription state."
+    },
+    "/promoCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/PromoCode" },
+      "description": "Promotional discount codes managed by Owner/Admins."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Billing history, payment receipts, and refund records."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Account billing and membership notifications."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Private investigator case workspaces."
+    },
+    "/investigations/{investigationId}": {
+      "schema": { "$ref": "#/entities/Investigation" },
+      "description": "AI research & Deep Research logs linked to a workspace."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BillingSettings" },
+      "description": "Platform-wide billing configuration managed by Owner/Admins."
+    }
+  }
+}
