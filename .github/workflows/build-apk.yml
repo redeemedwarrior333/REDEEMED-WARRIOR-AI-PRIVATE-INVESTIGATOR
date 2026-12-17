@@ -1,0 +1,117 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'capacitor.config.ts'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install 2>&1 | tee install.log
+        continue-on-error: true
+
+      - name: Build web app
+        id: webbuild
+        env:
+          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          bun run build 2>&1 | tee webbuild.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Add Capacitor Android
+        id: capandroid
+        run: |
+          bun add @capacitor/core @capacitor/cli @capacitor/android 2>&1 | tee cap.log
+          bunx cap add android 2>&1 | tee -a cap.log
+          r=${PIPESTATUS[0]}
+          bunx cap sync android >> cap.log 2>&1 || r=$?
+          exit $r
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build debug APK
+        id: apk
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee ../gradle.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RedeemedWarriorPI-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK release
+        if: steps.apk.outcome == 'success'
+        working-directory: android
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v0.1.${{ github.run_number }}"
+          cp app/build/outputs/apk/debug/app-debug.apk RedeemedWarriorPI-debug.apk
+          gh release create "$TAG" RedeemedWarriorPI-debug.apk \
+            --title "Redeemed Warrior PI debug APK $TAG" \
+            --notes "Debug APK built from ${{ github.sha }}"
+
+      - name: Report diagnostics
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "## Redeemed Warrior PI APK build report"
+            echo "- run: ${{ github.run_id }} (${{ github.sha }})"
+            echo "- gemini_key_secret_present: ${{ secrets.GEMINI_API_KEY != '' }}"
+            echo "- webbuild: ${{ steps.webbuild.outcome }}"
+            echo "- capandroid: ${{ steps.capandroid.outcome }}"
+            echo "- apk: ${{ steps.apk.outcome }}"
+            echo '### install.log tail'
+            echo '~~~'
+            tail -n 30 install.log 2>/dev/null || true
+            echo '~~~'
+            echo '### webbuild.log tail'
+            echo '~~~'
+            tail -n 50 webbuild.log 2>/dev/null || true
+            echo '~~~'
+            echo '### cap.log tail'
+            echo '~~~'
+            tail -n 60 cap.log 2>/dev/null || true
+            echo '~~~'
+            echo '### gradle.log tail'
+            echo '~~~'
+            tail -n 150 gradle.log 2>/dev/null || true
+            echo '~~~'
+          } > report.md
+          ISSUE_NUMBER=$(gh issue list --search "APK build diagnostics" --json number --limit 1 -q '.[0].number' || true)
+          if [ -n "$ISSUE_NUMBER" ] && [ "$ISSUE_NUMBER" != "null" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body-file report.md
+          else
+            gh issue create --title "APK build diagnostics" --body-file report.md
+          fi
