@@ -238,7 +238,7 @@ service cloud.firestore {
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isVerified() && isValidId(invoiceId) && isValidInvoice(incoming(), invoiceId) && incoming().issuedAt == request.time && (
         isAdmin() ||
-        (incoming().userId == request.auth.uid && incoming().status in ['paid', 'pending', 'failed'])
+        (incoming().userId == request.auth.uid && incoming().status in ['pending', 'failed']) // members may never self-mark an invoice 'paid'; only admins can (prevents free paid-tier upgrades)
       );
       allow update: if isAdmin() && isValidId(invoiceId) && isValidInvoice(incoming(), invoiceId) && incoming().userId == existing().userId && incoming().issuedAt == existing().issuedAt && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundReason']);
       allow delete: if false;
